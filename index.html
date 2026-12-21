@@ -1,0 +1,552 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>InspectGo 收入、成本、积分与利润测算表</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB",
+        "Microsoft YaHei", "Segoe UI", sans-serif;
+      background: #ffffff;
+      color: #0f172a;
+      font-variant-numeric: tabular-nums;
+      -webkit-font-smoothing: antialiased;
+      padding: 36px 24px 56px;
+    }
+
+    .wrap {
+      max-width: 1020px;
+      margin: 0 auto;
+    }
+
+    .head {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+
+    .head h1 {
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    .head-right {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      font-size: 12px;
+      color: #64748b;
+    }
+
+    .reset {
+      border: none;
+      background: none;
+      color: #475569;
+      font-size: 12px;
+      cursor: pointer;
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
+
+    .reset:hover { color: #0f172a; }
+
+    .outer {
+      width: 100%;
+      border-collapse: collapse;
+      border: 1px solid #cbd5e1;
+      font-size: 14px;
+    }
+
+    .outer > tbody > tr > td {
+      padding: 18px 20px;
+      border-bottom: 1px solid #cbd5e1;
+      vertical-align: top;
+    }
+
+    .outer > tbody > tr:last-child > td {
+      border-bottom: none;
+    }
+
+    .row-tag {
+      width: 84px;
+      font-size: 15px;
+      font-weight: 700;
+      color: #0f172a;
+      background: #f8fafc;
+      border-right: 1px solid #cbd5e1;
+      text-align: center;
+      vertical-align: middle !important;
+      white-space: nowrap;
+    }
+
+    .main-line {
+      font-size: 15px;
+      font-weight: 700;
+      color: #0f172a;
+      display: flex;
+      align-items: baseline;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .sub-line {
+      margin-top: 6px;
+      font-size: 13px;
+      color: #64748b;
+      display: flex;
+      align-items: baseline;
+      flex-wrap: wrap;
+      gap: 5px;
+    }
+
+    .inner-wrap {
+      overflow-x: auto;
+    }
+
+    .inner {
+      width: 100%;
+      border-collapse: collapse;
+      border: 1px solid #e2e8f0;
+      font-size: 13.5px;
+    }
+
+    .inner th,
+    .inner td {
+      padding: 11px 12px;
+      border-bottom: 1px solid #e2e8f0;
+      border-right: 1px solid #f1f5f9;
+      text-align: left;
+      white-space: nowrap;
+      vertical-align: middle;
+    }
+
+    .inner th:last-child,
+    .inner td:last-child { border-right: none; }
+    .inner tbody tr:last-child td { border-bottom: none; }
+
+    .inner thead th {
+      background: #f8fafc;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: #475569;
+    }
+
+    .go-cell { background: #f8fafc; }
+    .pts-cell { background: #f8fafc; }
+
+    .per-tag {
+      font-size: 12px;
+      font-weight: 400;
+      color: #64748b;
+      margin-left: 4px;
+    }
+
+    .formula-box {
+      margin-top: 8px;
+      padding: 10px 13px;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      font-size: 13px;
+      color: #334155;
+      line-height: 1.7;
+    }
+
+    .formula-box code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 12.5px;
+      color: #0f172a;
+      background: #eef2f6;
+      padding: 2px 6px;
+      border-radius: 4px;
+    }
+
+    .bold { font-weight: 700; color: #0f172a; }
+    .muted { color: #94a3b8; }
+    .loss { color: #be123c; font-weight: 700; }
+    .profit { color: #0f766e; font-weight: 700; }
+
+    input.ed,
+    select.ed {
+      font-family: inherit;
+      font-size: inherit;
+      font-weight: 700;
+      color: #0f172a;
+      background: #eef2f6;
+      border: none;
+      border-bottom: 1.5px dashed #94a3b8;
+      border-radius: 4px 4px 0 0;
+      padding: 1px 5px;
+      text-align: center;
+      outline: none;
+      font-variant-numeric: tabular-nums;
+      transition: background 0.12s, border-color 0.12s;
+    }
+
+    select.ed {
+      text-align: left;
+      padding: 2px 6px;
+      cursor: pointer;
+    }
+
+    input.ed:hover,
+    select.ed:hover { background: #e2e8f0; }
+
+    input.ed:focus,
+    select.ed:focus { background: #e0f2fe; border-bottom-color: #0284c7; }
+
+    input.ed::-webkit-inner-spin-button,
+    input.ed::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+    input.ed[type="number"] { -moz-appearance: textfield; }
+
+    .w-xs { width: 42px; }
+    .w-sm { width: 56px; }
+    .w-md { width: 72px; }
+    .w-lg { width: 82px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="head">
+      <h1>InspectGo 收入、成本、积分与利润测算表（AUD，不含 GST）</h1>
+      <div class="head-right">
+        <span>点击灰底数字可直接编辑，实时联动</span>
+        <button class="reset" onclick="resetAll()">恢复默认</button>
+      </div>
+    </div>
+
+    <table class="outer">
+      <tbody>
+        <!-- 1. 收入（竞品对照、go 7 折月费与每月赠送积分） -->
+        <tr>
+          <td class="row-tag">收入</td>
+          <td>
+            <div class="inner-wrap">
+              <table class="inner">
+                <thead>
+                  <tr>
+                    <th>套数</th>
+                    <th>IM（普通版）</th>
+                    <th>IE（普通版）</th>
+                    <th class="go-cell">go（竞品最低 × <input id="tierDisc" class="ed w-xs" type="number" step="5" value="70" />%）</th>
+                    <th class="pts-cell">每月赠送积分</th>
+                  </tr>
+                </thead>
+                <tbody id="tierBody"></tbody>
+              </table>
+            </div>
+            <div class="sub-line" style="margin-top:8px;">
+              套数、竞品价、折扣、go 月费及单档积分均可直接编辑；调下方「积分」里的换算比例会自动联动此列。
+            </div>
+          </td>
+        </tr>
+
+        <!-- 2. 成本 -->
+        <tr>
+          <td class="row-tag">成本</td>
+          <td>
+            <div class="main-line">
+              单次 <span id="costOnce">A$4.30</span> / 套
+              <span class="muted" style="font-weight:400;">×</span>
+              <input id="inspYr" class="ed w-xs" type="number" step="0.5" value="4" /> 次/年
+              <span class="muted" style="font-weight:400;">=</span>
+              全年 <span id="costYr">A$17.20</span> / 套
+            </div>
+            <div class="sub-line">
+              A$<input id="costRoom" class="ed w-sm" type="number" step="0.01" value="0.43" /> / 间 ×
+              <input id="rooms" class="ed w-xs" type="number" step="1" value="10" /> 间/套
+              （按 A$300 ÷ 700 视频 ≈ A$0.43/间 · 月均成本 <span id="costMo">A$1.43</span>/套 · 改 0.86 为 2× 快模式）
+            </div>
+          </td>
+        </tr>
+
+        <!-- 3. 积分 -->
+        <tr>
+          <td class="row-tag">积分</td>
+          <td>
+            <div class="main-line">
+              单次 <span id="ptsOnce">55</span> 分 / 套
+              <span class="muted" style="font-weight:400;">→</span>
+              全年 <span id="ptsYr">220</span> 分 / 套
+              <span style="font-size:13px;font-weight:500;color:#64748b;">（单间 <input id="ptsRoom" class="ed w-xs" type="number" step="0.5" value="5.5" /> 分 · 月均 <span id="ptsMo">18.3</span> 分 / 套）</span>
+            </div>
+            <div class="sub-line" style="margin-top:8px;color:#334155;">
+              <span>成本：<strong id="fxCostPerAud">1 澳币 = 13.3 分</strong>（<span id="fxCostUnit">A$0.075/分</span>）</span>
+              <span class="muted">｜</span>
+              <span>套餐赠送：1 澳币 = <input id="ptsPerAudGrant" class="ed w-sm" type="number" step="1" value="30" /> 分（<span id="fxPerPt">A$0.033/分</span>，约成本 <strong id="fxCostRatio">4.4 折</strong>）</span>
+            </div>
+            <div class="sub-line">
+              积分刻度：US$1 = <input id="ptsPerUsd" class="ed w-xs" type="number" step="0.1" value="1" /> 分（改小则积分数字变小，不影响巡房次数）· 按视频实际 Token 扣分，失败不扣
+            </div>
+          </td>
+        </tr>
+
+        <!-- 4. 利 -->
+        <tr>
+          <td class="row-tag">利</td>
+          <td>
+            <div class="main-line">
+              按
+              <select id="profitTier" class="ed"></select>
+              测算：单套 <span id="netYr" class="loss">-A$11.32</span> / 年
+              <span class="muted" style="font-weight:400;">｜</span>
+              1,000 套全年：
+              <span id="netScale" class="loss">-A$1.13 万</span>
+            </div>
+            <div class="sub-line">
+              约合人民币 <span id="netCny">¥-54.3 万</span> / 年 · 约需 <span id="needAccts">47.8</span> 个 $200 账号 · <span id="breakEven"></span>
+            </div>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <script>
+    const AUD_TO_CNY = 4.8;
+    const USD_TO_AUD = 1.5;
+    const BASE_ROOM_USD = 5.5;
+    const SCALE_UNITS = 1000;
+
+    const defaultTop = {
+      tierDisc: 70,
+      ptsPerAudGrant: 30,
+      inspYr: 4,
+      rooms: 10,
+      costRoom: 0.43,
+      ptsRoom: 5.5,
+      ptsPerUsd: 1
+    };
+
+    const defaultTiers = [
+      { units: 50,   im: 55,  ie: null, go: null, pts: null },
+      { units: 100,  im: 70,  ie: 79,   go: null, pts: null },
+      { units: 250,  im: 145, ie: 170,  go: null, pts: null },
+      { units: 500,  im: 245, ie: 290,  go: null, pts: null },
+      { units: 1000, im: 345, ie: 459,  go: null, pts: null }
+    ];
+
+    let tiers = JSON.parse(JSON.stringify(defaultTiers));
+    let baseGrantPerUsd = defaultTop.ptsPerAudGrant / defaultTop.ptsPerUsd;
+    let selectedProfitKey = '1'; // 默认按 100 套档测算
+
+    ['inspYr', 'rooms', 'costRoom'].forEach(id => {
+      document.getElementById(id).addEventListener('input', render);
+    });
+
+    document.getElementById('tierDisc').addEventListener('input', () => {
+      tiers.forEach(t => { t.go = null; t.pts = null; });
+      render();
+    });
+
+    document.getElementById('ptsPerAudGrant').addEventListener('input', () => {
+      const rate = num('ptsPerUsd');
+      if (rate > 0) baseGrantPerUsd = num('ptsPerAudGrant') / rate;
+      tiers.forEach(t => { t.pts = null; });
+      render();
+    });
+
+    document.getElementById('ptsPerUsd').addEventListener('input', () => {
+      const rate = num('ptsPerUsd');
+      if (rate > 0) {
+        document.getElementById('ptsPerAudGrant').value = Number((baseGrantPerUsd * rate).toFixed(1));
+        tiers.forEach(t => { t.pts = null; });
+      }
+      document.getElementById('ptsRoom').value = Number((BASE_ROOM_USD * rate).toFixed(2));
+      render();
+    });
+
+    document.getElementById('ptsRoom').addEventListener('input', () => {
+      const pr = num('ptsRoom');
+      const rate = pr / BASE_ROOM_USD;
+      if (rate > 0) {
+        document.getElementById('ptsPerAudGrant').value = Number((baseGrantPerUsd * rate).toFixed(1));
+        tiers.forEach(t => { t.pts = null; });
+      }
+      document.getElementById('ptsPerUsd').value = Number(rate.toFixed(2));
+      render();
+    });
+
+    document.getElementById('profitTier').addEventListener('change', (e) => {
+      selectedProfitKey = e.target.value;
+      render();
+    });
+
+    function num(id) {
+      const v = parseFloat(document.getElementById(id).value);
+      return Number.isFinite(v) && v >= 0 ? v : 0;
+    }
+
+    function resetAll() {
+      Object.entries(defaultTop).forEach(([id, v]) => {
+        document.getElementById(id).value = v;
+      });
+      baseGrantPerUsd = defaultTop.ptsPerAudGrant / defaultTop.ptsPerUsd;
+      selectedProfitKey = '1';
+      tiers = JSON.parse(JSON.stringify(defaultTiers));
+      buildTiers();
+      render();
+    }
+
+    function onTierEdit(i, field, val) {
+      const v = parseFloat(val);
+      if (!Number.isFinite(v) || v < 0) return;
+      tiers[i][field] = v;
+      if (field === 'im' || field === 'ie') {
+        tiers[i].go = null;
+        tiers[i].pts = null;
+      } else if (field === 'go') {
+        tiers[i].pts = null;
+      }
+      render();
+    }
+
+    function fmtSigned(v, dec = 0) {
+      const sign = v < 0 ? '-' : (v > 0 ? '+' : '');
+      return sign + 'A$' + Math.abs(v).toLocaleString('en-US', {
+        minimumFractionDigits: dec,
+        maximumFractionDigits: dec
+      });
+    }
+
+    function fmtWan(v) {
+      const sign = v < 0 ? '-' : (v > 0 ? '+' : '');
+      const abs = Math.abs(v);
+      if (abs >= 10000) return sign + 'A$' + (abs / 10000).toFixed(2) + ' 万';
+      return fmtSigned(v, 0);
+    }
+
+    function buildTiers() {
+      const tbody = document.getElementById('tierBody');
+      tbody.innerHTML = tiers.map((t, i) => `
+        <tr>
+          <td class="bold"><input id="tu_${i}" class="ed w-sm" type="number" step="50" value="${t.units}" oninput="onTierEdit(${i},'units',this.value)" /> 套</td>
+          <td>A$<input id="tim_${i}" class="ed w-sm" type="number" step="1" value="${t.im}" oninput="onTierEdit(${i},'im',this.value)" /><span class="per-tag" id="timp_${i}"></span></td>
+          <td>${t.ie !== null ? `A$<input id="tie_${i}" class="ed w-sm" type="number" step="1" value="${t.ie}" oninput="onTierEdit(${i},'ie',this.value)" /><span class="per-tag" id="tiep_${i}"></span>` : '<span class="muted">无此档</span>'}</td>
+          <td class="go-cell">A$<input id="tgo_${i}" class="ed w-sm" type="number" step="1" value="0" oninput="onTierEdit(${i},'go',this.value)" /><span class="per-tag" id="tgop_${i}"></span></td>
+          <td class="pts-cell"><input id="tpts_${i}" class="ed w-md" type="number" step="10" value="0" oninput="onTierEdit(${i},'pts',this.value)" /> 分<span class="per-tag" id="tcnt_${i}"></span></td>
+        </tr>
+      `).join('');
+    }
+
+    function render() {
+      const tierDisc = num('tierDisc') / 100;
+      const ptsPerAudGrant = num('ptsPerAudGrant');
+      const inspYr = num('inspYr');
+      const rooms = num('rooms');
+      const costRoom = num('costRoom');
+      const ptsRoom = num('ptsRoom');
+      const ptsPerUsd = num('ptsPerUsd');
+      const scaleUnits = SCALE_UNITS;
+
+      const ptsOnce = rooms * ptsRoom;
+      const ptsYr = ptsOnce * inspYr;
+      const ptsMo = ptsYr / 12;
+
+      const costOnce = rooms * costRoom;
+      const costYr = costOnce * inspYr;
+      const costMo = costYr / 12;
+
+      // 1. 渲染 5 档收入与赠送积分
+      const resolvedGo = [];
+      const resolvedPerUnit = [];
+      tiers.forEach((t, i) => {
+        const u = Math.max(1, t.units);
+        const baseComp = t.ie !== null ? Math.min(t.im, t.ie) : t.im;
+        const goVal = t.go !== null ? t.go : Math.round(baseComp * tierDisc + 1e-9);
+        resolvedGo.push(goVal);
+        resolvedPerUnit.push(goVal / u);
+
+        const goEl = document.getElementById(`tgo_${i}`);
+        if (document.activeElement !== goEl) goEl.value = goVal;
+
+        const ptsVal = t.pts !== null ? t.pts : Math.round(goVal * ptsPerAudGrant);
+        const ptsEl = document.getElementById(`tpts_${i}`);
+        if (document.activeElement !== ptsEl) ptsEl.value = ptsVal;
+
+        document.getElementById(`timp_${i}`).textContent = `(每套 A$${(t.im / u).toFixed(2)})`;
+        if (t.ie !== null) {
+          document.getElementById(`tiep_${i}`).textContent = `(每套 A$${(t.ie / u).toFixed(2)})`;
+        }
+        document.getElementById(`tgop_${i}`).textContent = `(每套 A$${(goVal / u).toFixed(2)})`;
+
+        const approxInsp = ptsOnce > 0 ? Math.round(ptsVal / ptsOnce) : 0;
+        document.getElementById(`tcnt_${i}`).textContent = `(约巡 ${approxInsp} 次/月)`;
+      });
+
+      // 2. 成本与积分栏
+      document.getElementById('costOnce').textContent = `A$${costOnce.toFixed(2)}`;
+      document.getElementById('costYr').textContent = `A$${costYr.toFixed(2)}`;
+      document.getElementById('costMo').textContent = `A$${costMo.toFixed(2)}`;
+      document.getElementById('ptsOnce').textContent = Number(ptsOnce.toFixed(1)).toLocaleString();
+      document.getElementById('ptsYr').textContent = Number(ptsYr.toFixed(1)).toLocaleString();
+      document.getElementById('ptsMo').textContent = ptsMo.toFixed(1);
+
+      const usdPerPt = ptsPerUsd > 0 ? 1 / ptsPerUsd : 0;
+      const audPerPtCost = usdPerPt * USD_TO_AUD * 0.05;
+      const ptsPerAudCost = audPerPtCost > 0 ? 1 / audPerPtCost : 0;
+      document.getElementById('fxCostUnit').textContent = `A$${audPerPtCost.toFixed(3)}/分`;
+      document.getElementById('fxCostPerAud').textContent = `1 澳币 = ${ptsPerAudCost.toFixed(1)} 分`;
+
+      const audPerPtGrant = ptsPerAudGrant > 0 ? 1 / ptsPerAudGrant : 0;
+      const costDiscount = audPerPtCost > 0 ? (audPerPtGrant / audPerPtCost) * 10 : 0;
+      document.getElementById('fxPerPt').textContent = `A$${audPerPtGrant.toFixed(3)}/分`;
+      document.getElementById('fxCostRatio').textContent = `${costDiscount.toFixed(1)} 折`;
+
+      // 3. 利栏（按所选实际档位测算）
+      const avgPerUnit = resolvedPerUnit.reduce((a, b) => a + b, 0) / resolvedPerUnit.length;
+      const sel = document.getElementById('profitTier');
+      const opts = tiers.map((t, i) => ({
+        val: String(i),
+        label: `${t.units} 套档 (A$${resolvedPerUnit[i].toFixed(2)}/套/月)`
+      }));
+      opts.push({ val: 'avg', label: `5 档均价 (A$${avgPerUnit.toFixed(2)}/套/月)` });
+
+      sel.innerHTML = opts.map(o => `<option value="${o.val}">${o.label}</option>`).join('');
+      sel.value = selectedProfitKey;
+
+      const unitMo = selectedProfitKey === 'avg'
+        ? avgPerUnit
+        : resolvedPerUnit[parseInt(selectedProfitKey, 10)] || resolvedPerUnit[1];
+      const goYr = unitMo * 12;
+      const netYr = goYr - costYr;
+      const netScale = netYr * scaleUnits;
+      const netCnyWan = (netScale * AUD_TO_CNY) / 10000;
+      const needAccts = (costMo * scaleUnits) / 300;
+
+      const cls = netYr >= 0 ? 'profit' : 'loss';
+      const elNetYr = document.getElementById('netYr');
+      elNetYr.textContent = fmtSigned(netYr, 2);
+      elNetYr.className = cls;
+
+      const elNetScale = document.getElementById('netScale');
+      elNetScale.textContent = fmtWan(netScale);
+      elNetScale.className = cls;
+
+      document.getElementById('netCny').textContent =
+        `¥${netCnyWan >= 0 ? '+' : ''}${netCnyWan.toFixed(1)} 万`;
+      document.getElementById('needAccts').textContent = needAccts.toFixed(1);
+
+      const beEl = document.getElementById('breakEven');
+      if (netYr >= 0) {
+        const margin = goYr > 0 ? (netYr / goYr) * 100 : 0;
+        beEl.textContent = `毛利率 ${margin.toFixed(1)}%`;
+      } else {
+        const cut = costYr > 0 ? ((costYr - goYr) / costYr) * 100 : 0;
+        const targetOnce = inspYr > 0 ? goYr / inspYr : 0;
+        beEl.textContent = `打平需工程降本 ${cut.toFixed(0)}%（单次压至 ≤ A$${targetOnce.toFixed(2)}）`;
+      }
+    }
+
+    buildTiers();
+    render();
+  </script>
+</body>
+</html>
