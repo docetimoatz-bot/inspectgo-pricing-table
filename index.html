@@ -148,6 +148,13 @@
       margin-left: 4px;
     }
 
+    .yr-line {
+      margin-top: 4px;
+      font-size: 12px;
+      font-weight: 500;
+      color: #475569;
+    }
+
     .formula-box {
       margin-top: 8px;
       padding: 10px 13px;
@@ -428,9 +435,17 @@
       tbody.innerHTML = tiers.map((t, i) => `
         <tr>
           <td class="bold"><input id="tu_${i}" class="ed w-sm" type="number" step="50" value="${t.units}" oninput="onTierEdit(${i},'units',this.value)" /> 套</td>
-          <td>A$<input id="tim_${i}" class="ed w-sm" type="number" step="1" value="${t.im}" oninput="onTierEdit(${i},'im',this.value)" /><span class="per-tag" id="timp_${i}"></span></td>
-          <td>${t.ie !== null ? `A$<input id="tie_${i}" class="ed w-sm" type="number" step="1" value="${t.ie}" oninput="onTierEdit(${i},'ie',this.value)" /><span class="per-tag" id="tiep_${i}"></span>` : '<span class="muted">无此档</span>'}</td>
-          <td class="go-cell">A$<input id="tgo_${i}" class="ed w-sm" type="number" step="1" value="0" oninput="onTierEdit(${i},'go',this.value)" /><span class="per-tag" id="tgop_${i}"></span></td>
+          <td>
+            <div>A$<input id="tim_${i}" class="ed w-sm" type="number" step="1" value="${t.im}" oninput="onTierEdit(${i},'im',this.value)" /> /月<span class="per-tag" id="timp_${i}"></span></div>
+            <div class="yr-line" id="timy_${i}"></div>
+          </td>
+          <td>${t.ie !== null ? `
+            <div>A$<input id="tie_${i}" class="ed w-sm" type="number" step="1" value="${t.ie}" oninput="onTierEdit(${i},'ie',this.value)" /> /月<span class="per-tag" id="tiep_${i}"></span></div>
+            <div class="yr-line" id="tiey_${i}"></div>` : '<span class="muted">无此档</span>'}</td>
+          <td class="go-cell">
+            <div>A$<input id="tgo_${i}" class="ed w-sm" type="number" step="1" value="0" oninput="onTierEdit(${i},'go',this.value)" /> /月<span class="per-tag" id="tgop_${i}"></span></div>
+            <div class="yr-line" id="tgoy_${i}"></div>
+          </td>
           <td class="pts-cell"><input id="tpts_${i}" class="ed w-md" type="number" step="10" value="0" oninput="onTierEdit(${i},'pts',this.value)" /> 分<span class="per-tag" id="tcnt_${i}"></span></td>
         </tr>
       `).join('');
@@ -472,10 +487,13 @@
         if (document.activeElement !== ptsEl) ptsEl.value = ptsVal;
 
         document.getElementById(`timp_${i}`).textContent = `(每套 A$${(t.im / u).toFixed(2)})`;
+        document.getElementById(`timy_${i}`).textContent = `年费 A$${Math.round(t.im * 12).toLocaleString()}（每套 A$${((t.im * 12) / u).toFixed(2)}）`;
         if (t.ie !== null) {
           document.getElementById(`tiep_${i}`).textContent = `(每套 A$${(t.ie / u).toFixed(2)})`;
+          document.getElementById(`tiey_${i}`).textContent = `年费 A$${Math.round(t.ie * 12).toLocaleString()}（每套 A$${((t.ie * 12) / u).toFixed(2)}）`;
         }
         document.getElementById(`tgop_${i}`).textContent = `(每套 A$${(goVal / u).toFixed(2)})`;
+        document.getElementById(`tgoy_${i}`).textContent = `年费 A$${Math.round(goVal * 12).toLocaleString()}（每套 A$${((goVal * 12) / u).toFixed(2)}）`;
 
         const approxInsp = ptsOnce > 0 ? Math.round(ptsVal / ptsOnce) : 0;
         document.getElementById(`tcnt_${i}`).textContent = `(约巡 ${approxInsp} 次/月)`;
